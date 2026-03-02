@@ -1,0 +1,37 @@
+{
+  "trade_count": 39,
+  "win_rate_pct": 53.84615384615385,
+  "avg_return_pct": 1.033835086688362,
+  "median_return_pct": 1.0000000000000009,
+  "total_compound_return_pct": 29.954129280132435,
+  "max_trade_gain_pct": 29.275362318840582,
+  "max_trade_loss_pct": -16.814159292035402,
+  "avg_hold_days": 6.717948717948718,
+  "recover_exit_count": 16,
+  "timeout_exit_count": 23,
+  "scan_symbol_count": 45,
+  "signal_count": 41,
+  "current_candidate_count": 0,
+  "error_symbol_count": 0,
+  "preset": "medium",
+  "generated_at": "2026-03-02T14:12:06",
+  "config": {
+    "observe_start": 1,
+    "observe_end": 5,
+    "shrink_volume_ratio": 0.95,
+    "low_volume_lookback": 10,
+    "low_volume_ratio_to_limit_day": 0.45,
+    "low_volume_ratio_to_recent_avg": 0.75,
+    "lower_shadow_range_ratio": 0.28,
+    "lower_shadow_body_ratio": 0.9,
+    "buy_search_days_after_shrink": 4,
+    "max_hold_days": 8,
+    "recover_tolerance": 0.002,
+    "limit_price_tolerance": 0.01,
+    "entry_mode": "next_open"
+  },
+  "date_range": {
+    "start_date": "20240101",
+    "end_date": "20260302"
+  }
+}

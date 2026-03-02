@@ -1,0 +1,20 @@
+export const state = {
+  sourceLabel: "",
+  outputDir: "output",
+  summary: {},
+  candidatesRaw: [],
+  candidates: [],
+  filteredCandidates: [],
+  signals: [],
+  trades: [],
+  errors: [],
+  derived: {},
+  outputs: [],
+  strategies: [],
+  compareSelected: new Set(),
+  run: {
+    runId: "",
+    status: "",
+    outputDir: "",
+  },
+};

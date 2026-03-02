@@ -1,0 +1,245 @@
+{
+  "trade_count": 103,
+  "win_rate_pct": 24.271844660194176,
+  "avg_return_pct": 0.09415450702901641,
+  "median_return_pct": -1.1596153846153756,
+  "total_compound_return_pct": -0.6012800550647235,
+  "max_trade_gain_pct": 19.600000000000016,
+  "max_trade_loss_pct": -9.09306930693069,
+  "avg_hold_days": 2.1941747572815533,
+  "recover_exit_count": 24,
+  "timeout_exit_count": 5,
+  "stop_loss_exit_count": 73,
+  "trailing_stop_exit_count": 1,
+  "break_even_stop_exit_count": 0,
+  "early_fail_exit_count": 0,
+  "profit_factor": 1.0626128189233601,
+  "payoff_ratio": 3.230342969527015,
+  "expectancy_pct": 0.054581936626029934,
+  "std_return_pct": 4.593983997893929,
+  "max_drawdown_pct": -31.112343445861857,
+  "return_to_drawdown_ratio": -0.0193260933915506,
+  "sharpe_like": 0.20800331099112893,
+  "max_consecutive_wins": 3,
+  "max_consecutive_losses": 14,
+  "avg_mfe_pct": 3.492924574739647,
+  "avg_mae_pct": -3.3702077242705424,
+  "monthly_stats": {
+    "2024-02": {
+      "trade_count": 4,
+      "win_rate_pct": 50.0,
+      "avg_return_pct": 0.8371705559681836,
+      "median_return_pct": 0.8251624944388303,
+      "total_compound_return_pct": 3.36370111178661
+    },
+    "2024-03": {
+      "trade_count": 3,
+      "win_rate_pct": 33.33333333333333,
+      "avg_return_pct": 0.565647891289937,
+      "median_return_pct": -0.9684311838305981,
+      "total_compound_return_pct": 1.61736698663959
+    },
+    "2024-04": {
+      "trade_count": 4,
+      "win_rate_pct": 0.0,
+      "avg_return_pct": -1.2678911902006595,
+      "median_return_pct": -1.371531172671847,
+      "total_compound_return_pct": -4.986841277180288
+    },
+    "2024-05": {
+      "trade_count": 5,
+      "win_rate_pct": 20.0,
+      "avg_return_pct": -0.769389067437396,
+      "median_return_pct": -0.8951243781094465,
+      "total_compound_return_pct": -3.828591206833376
+    },
+    "2024-06": {
+      "trade_count": 4,
+      "win_rate_pct": 0.0,
+      "avg_return_pct": -2.9835984061835576,
+      "median_return_pct": -3.0055146434033952,
+      "total_compound_return_pct": -11.435201216469792
+    },
+    "2024-07": {
+      "trade_count": 3,
+      "win_rate_pct": 33.33333333333333,
+      "avg_return_pct": 0.17519754524506864,
+      "median_return_pct": -0.6141078838174385,
+      "total_compound_return_pct": 0.4831617814731848
+    },
+    "2024-09": {
+      "trade_count": 1,
+      "win_rate_pct": 0.0,
+      "avg_return_pct": -1.1770629370629448,
+      "median_return_pct": -1.1770629370629448,
+      "total_compound_return_pct": -1.1770629370629448
+    },
+    "2024-10": {
+      "trade_count": 15,
+      "win_rate_pct": 20.0,
+      "avg_return_pct": 0.2884861276578528,
+      "median_return_pct": -1.8088664987405467,
+      "total_compound_return_pct": 2.1574997896450565
+    },
+    "2024-11": {
+      "trade_count": 9,
+      "win_rate_pct": 33.33333333333333,
+      "avg_return_pct": 1.840375630440236,
+      "median_return_pct": -0.8544262295081984,
+      "total_compound_return_pct": 16.50837072811391
+    },
+    "2024-12": {
+      "trade_count": 4,
+      "win_rate_pct": 75.0,
+      "avg_return_pct": 3.9013920083835583,
+      "median_return_pct": 4.3076902797184236,
+      "total_compound_return_pct": 16.280673555966253
+    },
+    "2025-01": {
+      "trade_count": 3,
+      "win_rate_pct": 0.0,
+      "avg_return_pct": -2.280598629996226,
+      "median_return_pct": -1.8032128514056334,
+      "total_compound_return_pct": -6.701572010969614
+    },
+    "2025-02": {
+      "trade_count": 4,
+      "win_rate_pct": 25.0,
+      "avg_return_pct": -1.6555993324581741,
+      "median_return_pct": -2.15702042944495,
+      "total_compound_return_pct": -6.523463588533263
+    },
+    "2025-03": {
+      "trade_count": 6,
+      "win_rate_pct": 0.0,
+      "avg_return_pct": -1.7786482509756822,
+      "median_return_pct": -1.3991562596038232,
+      "total_compound_return_pct": -10.243164639734692
+    },
+    "2025-04": {
+      "trade_count": 4,
+      "win_rate_pct": 0.0,
+      "avg_return_pct": -1.6059236059742825,
+      "median_return_pct": -1.7895894909688015,
+      "total_compound_return_pct": -6.286676595947438
+    },
+    "2025-05": {
+      "trade_count": 2,
+      "win_rate_pct": 50.0,
+      "avg_return_pct": 6.773939234071119,
+      "median_return_pct": 6.773939234071119,
+      "total_compound_return_pct": 13.377165247835766
+    },
+    "2025-06": {
+      "trade_count": 2,
+      "win_rate_pct": 50.0,
+      "avg_return_pct": 0.47722398780456476,
+      "median_return_pct": 0.47722398780456476,
+      "total_compound_return_pct": 0.8521303258145485
+    },
+    "2025-07": {
+      "trade_count": 5,
+      "win_rate_pct": 40.0,
+      "avg_return_pct": -1.5951773095558996,
+      "median_return_pct": -0.6106995884773814,
+      "total_compound_return_pct": -8.099284412400099
+    },
+    "2025-08": {
+      "trade_count": 3,
+      "win_rate_pct": 33.33333333333333,
+      "avg_return_pct": -0.2208216216216178,
+      "median_return_pct": -1.3975999999999877,
+      "total_compound_return_pct": -0.7265931979050899
+    },
+    "2025-09": {
+      "trade_count": 4,
+      "win_rate_pct": 25.0,
+      "avg_return_pct": -0.15396774351767173,
+      "median_return_pct": -1.5510405039491693,
+      "total_compound_return_pct": -0.7727585943045789
+    },
+    "2025-10": {
+      "trade_count": 2,
+      "win_rate_pct": 0.0,
+      "avg_return_pct": -3.90410654999776,
+      "median_return_pct": -3.90410654999776,
+      "total_compound_return_pct": -7.675171032870165
+    },
+    "2025-11": {
+      "trade_count": 1,
+      "win_rate_pct": 100.0,
+      "avg_return_pct": 19.600000000000016,
+      "median_return_pct": 19.600000000000016,
+      "total_compound_return_pct": 19.600000000000016
+    },
+    "2025-12": {
+      "trade_count": 6,
+      "win_rate_pct": 16.666666666666664,
+      "avg_return_pct": -0.02872641205793498,
+      "median_return_pct": -0.9336475604373617,
+      "total_compound_return_pct": -0.8231137471216732
+    },
+    "2026-01": {
+      "trade_count": 6,
+      "win_rate_pct": 16.666666666666664,
+      "avg_return_pct": -1.2130893623615782,
+      "median_return_pct": -1.4121027633258787,
+      "total_compound_return_pct": -7.307236115817107
+    },
+    "2026-02": {
+      "trade_count": 3,
+      "win_rate_pct": 33.33333333333333,
+      "avg_return_pct": 3.5437341889941445,
+      "median_return_pct": -0.863437796771116,
+      "total_compound_return_pct": 10.38822376137536
+    }
+  },
+  "scan_symbol_count": 45,
+  "signal_count": 108,
+  "current_candidate_count": 2,
+  "error_symbol_count": 0,
+  "strategy_id": "limitup_pullback_hammer",
+  "strategy_name": "涨停回踩低量下影",
+  "strategy_description": "涨停后5日内先出现缩量下跌，再出现低量+下影线买点（原始策略）。",
+  "preset": "relaxed",
+  "generated_at": "2026-03-02T16:26:27",
+  "config": {
+    "observe_start": 1,
+    "observe_end": 5,
+    "shrink_volume_ratio": 1.0,
+    "low_volume_lookback": 10,
+    "low_volume_ratio_to_limit_day": 0.6,
+    "low_volume_ratio_to_recent_avg": 0.85,
+    "lower_shadow_range_ratio": 0.2,
+    "lower_shadow_body_ratio": 0.6,
+    "buy_search_days_after_shrink": 5,
+    "max_hold_days": 8,
+    "recover_tolerance": 0.002,
+    "limit_price_tolerance": 0.01,
+    "entry_mode": "next_open",
+    "enable_entry_filters": false,
+    "min_entry_trend_ratio": 0.98,
+    "min_ma5_to_ma10_ratio": 0.995,
+    "min_drawdown_from_limit_pct": 0.01,
+    "max_drawdown_from_limit_pct": 0.12,
+    "max_atr_pct": 0.14,
+    "stop_loss_pct": 0.12,
+    "use_signal_low_stop": true,
+    "enable_trailing_stop": true,
+    "trailing_activation_pct": 0.12,
+    "trailing_stop_pct": 0.12,
+    "enable_break_even_stop": false,
+    "break_even_activation_pct": 0.12,
+    "early_fail_days": 2,
+    "early_fail_loss_pct": 0.05
+  },
+  "date_range": {
+    "start_date": "20240101",
+    "end_date": "20260302"
+  },
+  "funnel": {
+    "limit_up_count": 677,
+    "shrink_hit_count": 557,
+    "buy_hit_count": 108
+  }
+}
