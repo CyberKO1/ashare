@@ -80,8 +80,17 @@ export function renderCandidateTable(rows, onClickRow) {
     table.innerHTML = `<tbody><tr><td class="muted">暂无候选数据</td></tr></tbody>`;
     return;
   }
-  const columns = ["symbol", "name", "strategy_name", "quality_score", "quality_level", "buy_signal_date", "buy_signal_close", "signal_strength_score_raw"];
-  const thead = `<thead><tr>${columns.map((c) => `<th>${escapeHtml(c)}</th>`).join("")}</tr></thead>`;
+  const columns = [
+    { key: "symbol", label: "代码" },
+    { key: "name", label: "名称" },
+    { key: "strategy_name", label: "策略" },
+    { key: "quality_score", label: "评分" },
+    { key: "quality_level", label: "等级" },
+    { key: "buy_signal_date", label: "买点日期" },
+    { key: "buy_signal_close", label: "买点价" },
+    { key: "signal_strength_score_raw", label: "强度" },
+  ];
+  const thead = `<thead><tr>${columns.map((c) => `<th>${escapeHtml(c.label)}</th>`).join("")}</tr></thead>`;
   const tbody = rows
     .map((row, idx) => {
       const levelClass = `tag tag-${String(row.quality_level || "C").toLowerCase()}`;
@@ -243,7 +252,7 @@ export function renderFunnelTable(rows) {
 export function renderOutputsTable(rows, selectedSet, onToggle) {
   const table = document.getElementById("outputsTable");
   if (!rows.length) {
-    table.innerHTML = `<tbody><tr><td class="muted">未发现 output* 目录</td></tr></tbody>`;
+    table.innerHTML = `<tbody><tr><td class="muted">未发现可用输出目录</td></tr></tbody>`;
     return;
   }
   table.innerHTML = `

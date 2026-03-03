@@ -101,3 +101,17 @@ export async function cancelRun(runId) {
     body: "{}",
   });
 }
+
+export async function getSymbolKline(params = {}) {
+  const query = new URLSearchParams();
+  const symbol = String(params.symbol || "").trim();
+  if (!symbol) {
+    throw new Error("symbol 不能为空");
+  }
+  query.set("symbol", symbol);
+  if (params.start_date) query.set("start_date", String(params.start_date));
+  if (params.end_date) query.set("end_date", String(params.end_date));
+  if (params.adjust) query.set("adjust", String(params.adjust));
+  if (params.data_source) query.set("data_source", String(params.data_source));
+  return await fetchJson(`/api/kline?${query.toString()}`);
+}

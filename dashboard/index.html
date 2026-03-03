@@ -17,7 +17,7 @@
     <div class="toolbar">
       <label class="field field-wide">
         <span>输出目录</span>
-        <input id="outputDirInput" type="text" value="output" placeholder="例如: output_latest_relaxed_v2">
+        <input id="outputDirInput" type="text" value="" placeholder="例如: output/limitup_pullback_hammer_20260302_163000">
       </label>
       <label class="field">
         <span>快速切换</span>
@@ -95,10 +95,17 @@
         <div id="candidateHint" class="hint"></div>
         <div class="two-col">
           <div class="table-wrap tall"><table id="candidateTable"></table></div>
-          <aside class="detail-card" id="candidateDetail">
-            <h3>候选详情</h3>
-            <div class="detail-empty">点击左侧候选查看解释信息</div>
-          </aside>
+          <div class="candidate-side">
+            <article class="detail-card kline-card">
+              <h3>日K线</h3>
+              <div id="candidateKlineMeta" class="kline-meta">点击左侧候选查看日K线</div>
+              <div id="chartCandidateKline" class="chart chart-candidate-kline"></div>
+            </article>
+            <aside class="detail-card" id="candidateDetail">
+              <h3>候选详情</h3>
+              <div class="detail-empty">点击左侧候选查看解释信息</div>
+            </aside>
+          </div>
         </div>
       </div>
     </section>

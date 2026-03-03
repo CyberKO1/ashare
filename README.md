@@ -78,7 +78,13 @@ python limitup_strategy.py --symbols-file symbols.txt --data-source tx --preset 
 
 ## 输出结果
 
-默认输出目录: `output/`
+默认输出根目录: `output/`
+
+每次运行会自动创建独立子目录:
+
+- `output/<strategy_id>_<YYYYMMDD_HHMMSS>/`
+- 示例: `output/limitup_pullback_hammer_20260302_163000/`
+- 若同秒重名，会自动追加后缀（如 `_01`、`_02`）
 
 - `signals_history.csv`: 历史全部买点信号
 - `current_buy_candidates.csv`: 最新交易日满足买点的候选
@@ -113,6 +119,14 @@ python limitup_strategy.py --symbols-file symbols.txt --data-source tx --preset 
   - `avg_mae_pct`
   - `monthly_stats`
   - `funnel`
+  - `output_root`
+  - `output_dir`
+
+历史目录迁移:
+
+- 运行策略时会自动扫描项目根目录下的历史 `output_*` 目录
+- 自动移动到 `output/legacy/<原目录名>/`
+- Dashboard 的目录扫描同时兼容新结构与旧结构
 
 ## 本地可视化看板
 
@@ -133,6 +147,7 @@ http://localhost:8000/dashboard/
 3) 看板核心能力:
 
 - 盘前候选: 评分排序（A/B/C）+ 解释面板 + 多策略字段
+- 盘前候选: 点击股票可查看对应日K线（含涨停/缩量/买点标记）
 - 回测分析: 12个核心图（累计收益、回撤、滚动胜率、月度收益、月度交易数、收益分布、持有天数、退出原因、symbol贡献、MFE/MAE、漏斗、多目录雷达）
 - 交易明细: 多条件筛选
 - 信号漏斗: 总漏斗 + 按 symbol 漏斗
@@ -144,13 +159,14 @@ http://localhost:8000/dashboard/
 - 直接点击“运行默认策略”:
   - 默认等价命令:
     - `python limitup_strategy.py --symbols-file symbols.txt --output-dir output --preset relaxed --data-source auto --workers 6`
+  - 注意: `--output-dir` 现在表示“输出根目录”，不是最终结果目录
 - 打开“高级运行”面板:
   - 可配置 `preset/start_date/end_date/symbols_file/data_source/workers/output_dir/max_symbols/refresh_cache`
   - 启动后显示 `run_id`、进度和实时 stdout/stderr
 
 5) 手动加载数据（二选一）:
 
-- 输入输出目录名（如 `output_latest_relaxed_v2`），点击“加载目录”
+- 输入输出目录名（如 `output/limitup_pullback_hammer_20260302_163000` 或 `output/legacy/output_latest_medium_v3`），点击“加载目录”
 - 或点击“文件夹导入”，选中包含以下文件的目录:
   - `backtest_summary.json`
   - `current_buy_candidates.csv`
@@ -168,6 +184,7 @@ python -m http.server 8000
 
 - `GET /api/health`
 - `GET /api/strategies`
+- `GET /api/kline?symbol=000001&start_date=20250101&end_date=20260302`
 - `POST /api/run-default`
 - `POST /api/run`
 - `GET /api/run/{run_id}`

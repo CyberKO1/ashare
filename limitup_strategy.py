@@ -5,6 +5,8 @@ import concurrent.futures as futures
 import dataclasses
 import json
 import math
+import re
+import shutil
 import sys
 import time
 from datetime import datetime, timedelta
@@ -94,6 +96,8 @@ STRATEGY_CATALOG: dict[str, dict[str, str]] = {
     },
 }
 
+STRATEGY_TOKEN_RE = re.compile(r"[^A-Za-z0-9_-]+")
+
 
 def get_strategy_catalog() -> list[dict[str, str]]:
     rows: list[dict[str, str]] = []
@@ -115,6 +119,70 @@ def get_strategy_meta(strategy_id: str) -> dict[str, str]:
         "name": meta.get("name", strategy_id),
         "description": meta.get("description", ""),
     }
+
+
+def sanitize_strategy_token(strategy_id: str) -> str:
+    token = STRATEGY_TOKEN_RE.sub("_", str(strategy_id or "").strip()).strip("_")
+    return token or "strategy"
+
+
+def build_run_output_dir(output_root: Path, strategy_id: str, run_dt: datetime) -> Path:
+    strategy_token = sanitize_strategy_token(strategy_id)
+    return output_root / f"{strategy_token}_{run_dt.strftime('%Y%m%d_%H%M%S')}"
+
+
+def resolve_unique_dir(path: Path) -> Path:
+    if not path.exists():
+        return path
+    index = 1
+    while True:
+        candidate = path.with_name(f"{path.name}_{index:02d}")
+        if not candidate.exists():
+            return candidate
+        index += 1
+
+
+def resolve_migrated_target(path: Path) -> Path:
+    if not path.exists():
+        return path
+    index = 1
+    while True:
+        candidate = path.with_name(f"{path.name}__migrated_{index:02d}")
+        if not candidate.exists():
+            return candidate
+        index += 1
+
+
+def format_path_for_summary(path: Path, root: Path) -> str:
+    resolved_path = path.resolve()
+    resolved_root = root.resolve()
+    try:
+        return resolved_path.relative_to(resolved_root).as_posix()
+    except ValueError:
+        return resolved_path.as_posix()
+
+
+def migrate_legacy_output_dirs(output_root: Path) -> None:
+    workspace_root = Path.cwd().resolve()
+    output_root_resolved = output_root.resolve()
+    legacy_root = output_root_resolved / "legacy"
+    for legacy_dir in sorted(workspace_root.glob("output_*")):
+        if not legacy_dir.is_dir():
+            continue
+        source_path = legacy_dir.resolve()
+        if source_path == output_root_resolved:
+            continue
+        target_path = resolve_migrated_target(legacy_root / source_path.name)
+        try:
+            legacy_root.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(source_path), str(target_path))
+            try:
+                target_label = target_path.relative_to(workspace_root).as_posix()
+            except ValueError:
+                target_label = target_path.as_posix()
+            print(f"迁移历史输出目录: {source_path.name} -> {target_label}")
+        except Exception as exc:  # noqa: BLE001
+            print(f"警告: 历史目录迁移失败: {source_path} ({exc})")
 
 
 def parse_date(date_value: str) -> datetime:
@@ -994,6 +1062,11 @@ def analyze_symbol(
 
 
 def run_strategy(args: argparse.Namespace) -> int:
+    strategy_meta = get_strategy_meta(args.strategy)
+    output_root = Path(args.output_dir).expanduser()
+    run_dt = datetime.now()
+    migrate_legacy_output_dirs(output_root)
+
     universe = load_universe(args)
     if args.max_symbols and args.max_symbols > 0:
         universe = universe[: args.max_symbols]
@@ -1015,6 +1088,9 @@ def run_strategy(args: argparse.Namespace) -> int:
         limit_price_tolerance=args.limit_price_tolerance,
         entry_mode=args.entry_mode,
     )
+
+    output_dir = resolve_unique_dir(build_run_output_dir(output_root, strategy_meta["id"], run_dt))
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     signals_all: list[dict[str, Any]] = []
     trades_all: list[dict[str, Any]] = []
@@ -1054,9 +1130,6 @@ def run_strategy(args: argparse.Namespace) -> int:
             if done % max(1, total // 20) == 0 or done == total:
                 elapsed = time.time() - start_ts
                 print(f"进度: {done}/{total}, 已用时 {elapsed:.1f}s")
-
-    output_dir = Path(args.output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
 
     signal_columns = [
         "symbol",
@@ -1124,7 +1197,6 @@ def run_strategy(args: argparse.Namespace) -> int:
     errors_df.to_csv(errors_path, index=False, encoding="utf-8-sig")
 
     summary = summarize_trades(trades_df)
-    strategy_meta = get_strategy_meta(args.strategy)
     summary.update(
         {
             "scan_symbol_count": total,
@@ -1139,6 +1211,8 @@ def run_strategy(args: argparse.Namespace) -> int:
             "config": dataclasses.asdict(cfg),
             "date_range": {"start_date": args.start_date, "end_date": args.end_date},
             "funnel": chain_totals,
+            "output_root": format_path_for_summary(output_root, Path.cwd()),
+            "output_dir": format_path_for_summary(output_dir, Path.cwd()),
         }
     )
 
@@ -1272,7 +1346,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--retry-pause", type=float, default=1.5, help="每次重试的基础等待秒数")
     parser.add_argument("--cache-dir", default=".cache/hist", help="历史数据缓存目录，空字符串则禁用")
     parser.add_argument("--refresh-cache", action="store_true", help="忽略缓存，强制重新拉取数据")
-    parser.add_argument("--output-dir", default="output", help="输出目录")
+    parser.add_argument("--output-dir", default="output", help="输出根目录（每次运行自动创建 strategy_time 子目录）")
     parser.add_argument("--self-test", action="store_true", help="运行内置离线自测")
     parser.add_argument("--list-strategies", action="store_true", help="列出可用策略并退出")
 

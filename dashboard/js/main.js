@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { loadOutputFiles, listOutputs, listStrategies, createRun, getRunStatus, getRunLogs, cancelRun } from "./api.js";
+import { loadOutputFiles, listOutputs, listStrategies, createRun, getRunStatus, getRunLogs, cancelRun, getSymbolKline } from "./api.js";
 import { normalizeLoadedData, buildKpiCards } from "./metrics.js";
 import { scoreCandidates } from "./scoring.js";
 import {
@@ -12,7 +12,7 @@ import {
   renderJaccardTable,
   exportRowsToCsv,
 } from "./tables.js";
-import { renderOverviewCharts, renderFunnelCharts, renderCompareCharts, resizeAllCharts } from "./charts.js";
+import { renderOverviewCharts, renderFunnelCharts, renderCompareCharts, renderCandidateKline, resizeAllCharts } from "./charts.js";
 import { initTabs } from "./components/tabs.js";
 import {
   toggleRunPanel,
@@ -33,6 +33,7 @@ const REQUIRED_FILES = [
 ];
 
 let runPollTimer = null;
+let candidateKlineReqId = 0;
 
 function setStatus(text, type = "") {
   const node = document.getElementById("globalStatus");
@@ -46,9 +47,9 @@ function setLoading(flag) {
 
 function initQuickOutputSelect(outputs) {
   const select = document.getElementById("quickOutputSelect");
-  const current = document.getElementById("outputDirInput").value.trim() || "output";
+  const current = document.getElementById("outputDirInput").value.trim();
   select.innerHTML = "<option value=''>选择目录...</option>";
-  const names = new Set(["output", ...outputs.map((x) => x.output_dir), current]);
+  const names = new Set([...outputs.map((x) => x.output_dir), current]);
   for (const dir of names) {
     if (!dir) continue;
     const option = document.createElement("option");
@@ -79,6 +80,90 @@ function setOutputInput(dir) {
   document.getElementById("outputDirInput").value = dir;
 }
 
+function parseDateValue(value) {
+  const text = String(value || "").trim();
+  if (!text) {
+    return null;
+  }
+  let normalized = text;
+  if (/^\d{8}$/.test(text)) {
+    normalized = `${text.slice(0, 4)}-${text.slice(4, 6)}-${text.slice(6, 8)}`;
+  }
+  const date = new Date(normalized);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  return date;
+}
+
+function formatYmd(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}${m}${d}`;
+}
+
+function buildCandidateKlineRange(row) {
+  const now = new Date();
+  const buyDate = parseDateValue(row?.buy_signal_date);
+  if (buyDate) {
+    const start = new Date(buyDate);
+    const end = new Date(buyDate);
+    start.setDate(start.getDate() - 100);
+    end.setDate(end.getDate() + 80);
+    if (end > now) {
+      return { start_date: formatYmd(start), end_date: formatYmd(now) };
+    }
+    return { start_date: formatYmd(start), end_date: formatYmd(end) };
+  }
+  const fallbackStart = new Date(now);
+  fallbackStart.setDate(fallbackStart.getDate() - 200);
+  return { start_date: formatYmd(fallbackStart), end_date: formatYmd(now) };
+}
+
+async function loadCandidateKline(row) {
+  if (!row?.symbol) {
+    renderCandidateKline(null);
+    return;
+  }
+  const reqId = ++candidateKlineReqId;
+  renderCandidateKline({
+    loading: true,
+    symbol: row.symbol,
+    name: row.name,
+  });
+  try {
+    const range = buildCandidateKlineRange(row);
+    const resp = await getSymbolKline({
+      symbol: row.symbol,
+      start_date: range.start_date,
+      end_date: range.end_date,
+      adjust: "qfq",
+      data_source: "auto",
+    });
+    if (reqId !== candidateKlineReqId) {
+      return;
+    }
+    renderCandidateKline({
+      symbol: row.symbol,
+      name: row.name,
+      rows: resp.rows || [],
+      buy_signal_date: row.buy_signal_date,
+      shrink_date: row.shrink_date,
+      limit_up_date: row.limit_up_date,
+    });
+  } catch (error) {
+    if (reqId !== candidateKlineReqId) {
+      return;
+    }
+    renderCandidateKline({
+      symbol: row.symbol,
+      name: row.name,
+      error: `日K线加载失败: ${error.message}`,
+    });
+  }
+}
+
 function applyDataBundle(bundle, sourceLabel) {
   state.sourceLabel = sourceLabel;
   state.summary = bundle.summary;
@@ -89,6 +174,9 @@ function applyDataBundle(bundle, sourceLabel) {
   state.derived = { ...bundle.derived, trades: bundle.trades };
   state.candidates = scoreCandidates(bundle.candidates, bundle.trades, bundle.signals);
   state.filteredCandidates = [];
+  candidateKlineReqId += 1;
+  renderCandidateDetail(null, []);
+  renderCandidateKline(null);
 }
 
 function renderAll() {
@@ -153,8 +241,10 @@ async function refreshOutputs() {
       if (checked) state.compareSelected.add(dir);
       else state.compareSelected.delete(dir);
     });
+    return outputs;
   } catch (error) {
     setStatus(`输出目录列表加载失败: ${error.message}`, "error");
+    return [];
   }
 }
 
@@ -193,9 +283,15 @@ function applyCandidateFiltersAndRender() {
   });
   state.filteredCandidates = rows;
   document.getElementById("candidateHint").textContent = `筛选后 ${rows.length} 只（总计 ${state.candidates.length}）`;
+  if (!rows.length) {
+    candidateKlineReqId += 1;
+    renderCandidateDetail(null, []);
+    renderCandidateKline(null);
+  }
   renderCandidateTable(rows, (row) => {
     const symbolTrades = state.trades.filter((t) => t.symbol === row.symbol);
     renderCandidateDetail(row, symbolTrades);
+    loadCandidateKline(row);
   });
 }
 
@@ -251,9 +347,14 @@ function startRunPolling(runId) {
         stopRunPolling();
         if (task.status === "completed" && task.returncode === 0) {
           setRunError("");
-          const ok = await loadDirectory(task.output_dir || "output");
-          if (ok) {
-            setStatus(`任务完成并已加载: ${task.output_dir}`, "ok");
+          const finalOutputDir = String(task.output_dir || "").trim();
+          if (finalOutputDir) {
+            const ok = await loadDirectory(finalOutputDir);
+            if (ok) {
+              setStatus(`任务完成并已加载: ${finalOutputDir}`, "ok");
+            }
+          } else {
+            setStatus("任务完成，但未解析到输出目录，请手动加载", "warn");
           }
           await refreshOutputs();
         } else if (task.status === "failed") {
@@ -418,8 +519,12 @@ async function bootstrap() {
   setRunButtonsState({ running: false, hasRun: false });
   setRunError("");
   await refreshStrategies();
-  await refreshOutputs();
-  const initial = document.getElementById("outputDirInput").value.trim() || "output";
+  const outputs = await refreshOutputs();
+  const initial = outputs[0]?.output_dir || "";
+  if (!initial) {
+    setStatus("暂无可加载输出目录，请先运行策略", "warn");
+    return;
+  }
   await loadDirectory(initial);
 }
 

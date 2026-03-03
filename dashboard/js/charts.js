@@ -56,6 +56,160 @@ export function renderOverviewCharts(derived) {
   renderMfeMae("chartMfeMae", derived?.trades || []);
 }
 
+function axisIndexOfDate(labels, dateText) {
+  if (!dateText) {
+    return -1;
+  }
+  return labels.indexOf(String(dateText));
+}
+
+function setCandidateKlineMeta(text) {
+  const node = document.getElementById("candidateKlineMeta");
+  if (!node) {
+    return;
+  }
+  node.textContent = text || "点击左侧候选查看日K线";
+}
+
+export function renderCandidateKline(payload) {
+  const chart = getChart("chartCandidateKline");
+  if (!chart) {
+    return;
+  }
+  if (!payload) {
+    setCandidateKlineMeta("点击左侧候选查看日K线");
+    chart.setOption(emptyOption("点击候选查看日K线"));
+    return;
+  }
+  if (payload.loading) {
+    setCandidateKlineMeta(`${payload.name || payload.symbol || "-"} (${payload.symbol || "-"}) · 加载中`);
+    chart.setOption(emptyOption("日K线加载中..."));
+    return;
+  }
+  if (payload.error) {
+    setCandidateKlineMeta(`${payload.name || payload.symbol || "-"} (${payload.symbol || "-"})`);
+    chart.setOption(emptyOption(payload.error));
+    return;
+  }
+  const rows = payload.rows || [];
+  if (!rows.length) {
+    setCandidateKlineMeta(`${payload.name || payload.symbol || "-"} (${payload.symbol || "-"})`);
+    chart.setOption(emptyOption("暂无K线数据"));
+    return;
+  }
+  setCandidateKlineMeta(`${payload.name || payload.symbol || "-"} (${payload.symbol || "-"})`);
+
+  const labels = rows.map((x) => String(x.date || ""));
+  const candle = rows.map((x) => [Number(x.open || 0), Number(x.close || 0), Number(x.low || 0), Number(x.high || 0)]);
+  const volume = rows.map((x) => Number(x.volume || 0));
+  const markerDefs = [
+    { name: "涨停日", date: payload.limit_up_date, color: "#f6c453" },
+    { name: "缩量日", date: payload.shrink_date, color: "#57b1ff" },
+    { name: "买点日", date: payload.buy_signal_date, color: "#1bc27a" },
+  ];
+  const markerLines = markerDefs
+    .filter((x) => axisIndexOfDate(labels, x.date) >= 0)
+    .map((x) => ({
+      name: x.name,
+      xAxis: x.date,
+      label: { formatter: x.name, color: x.color, fontSize: 10, distance: 2 },
+      lineStyle: { color: x.color, width: 1.2, type: "dashed" },
+    }));
+
+  chart.setOption({
+    tooltip: {
+      trigger: "axis",
+      axisPointer: { type: "cross" },
+    },
+    axisPointer: {
+      link: [{ xAxisIndex: [0, 1] }],
+      label: { backgroundColor: "#304b69" },
+    },
+    grid: [
+      { left: 48, right: 12, top: 10, height: "64%" },
+      { left: 48, right: 12, top: "73%", bottom: 24 },
+    ],
+    xAxis: [
+      {
+        type: "category",
+        data: labels,
+        boundaryGap: true,
+        axisLine: { lineStyle: { color: "#3a5573" } },
+        axisLabel: { color: "#9fb4c9", showMinLabel: true, showMaxLabel: true, hideOverlap: true },
+        min: "dataMin",
+        max: "dataMax",
+      },
+      {
+        type: "category",
+        gridIndex: 1,
+        data: labels,
+        boundaryGap: true,
+        axisLine: { lineStyle: { color: "#3a5573" } },
+        axisLabel: { show: false },
+        axisTick: { show: false },
+        min: "dataMin",
+        max: "dataMax",
+      },
+    ],
+    yAxis: [
+      {
+        scale: true,
+        splitArea: { show: false },
+        axisLine: { lineStyle: { color: "#3a5573" } },
+        axisLabel: { color: "#9fb4c9" },
+        splitLine: { lineStyle: { color: "rgba(130,160,190,0.12)" } },
+      },
+      {
+        scale: true,
+        gridIndex: 1,
+        splitNumber: 2,
+        axisLine: { lineStyle: { color: "#3a5573" } },
+        axisLabel: { color: "#9fb4c9" },
+        splitLine: { show: false },
+      },
+    ],
+    dataZoom: [
+      { type: "inside", xAxisIndex: [0, 1], start: 55, end: 100 },
+      { show: true, type: "slider", xAxisIndex: [0, 1], bottom: 0, height: 16, start: 55, end: 100 },
+    ],
+    series: [
+      {
+        name: "K线",
+        type: "candlestick",
+        data: candle,
+        itemStyle: {
+          color: "#ef5b5b",
+          color0: "#1bc27a",
+          borderColor: "#ef5b5b",
+          borderColor0: "#1bc27a",
+        },
+        markLine:
+          markerLines.length > 0
+            ? {
+                symbol: ["none", "none"],
+                label: { show: true },
+                data: markerLines,
+              }
+            : undefined,
+      },
+      {
+        name: "成交量",
+        type: "bar",
+        xAxisIndex: 1,
+        yAxisIndex: 1,
+        data: volume,
+        itemStyle: {
+          color: (params) => {
+            const idx = params.dataIndex;
+            const item = candle[idx] || [0, 0];
+            return item[1] >= item[0] ? "rgba(239,91,91,0.7)" : "rgba(27,194,122,0.7)";
+          },
+        },
+      },
+    ],
+  });
+}
+
 function renderLine(id, yName, labels, values, color) {
   const chart = getChart(id);
   if (!chart) {

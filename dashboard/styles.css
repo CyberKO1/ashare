@@ -427,12 +427,33 @@ main {
   gap: 10px;
 }
 
+.candidate-side {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
 .detail-card {
   border: 1px solid var(--line-soft);
   border-radius: 10px;
   padding: 10px;
   background: rgba(11, 20, 32, 0.75);
   min-height: 220px;
+}
+
+.kline-card {
+  min-height: 380px;
+}
+
+.chart-candidate-kline {
+  height: 320px;
+}
+
+.kline-meta {
+  margin-top: -2px;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .detail-empty {
@@ -493,6 +514,10 @@ th {
 
 tbody tr:hover td {
   background: rgba(36, 60, 84, 0.5);
+}
+
+#candidateTable tbody tr {
+  cursor: pointer;
 }
 
 .tag {

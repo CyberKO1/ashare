@@ -11,7 +11,7 @@ import threading
 import time
 import uuid
 from collections import deque
-from datetime import datetime
+from datetime import datetime, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -19,6 +19,7 @@ from urllib.parse import parse_qs, urlparse
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 PROGRESS_RE = re.compile(r"进度:\s*(\d+)\s*/\s*(\d+)")
+RESULT_DIR_RE = re.compile(r"结果目录:\s*(.+)$")
 MAX_LOG_LINES = 5000
 MAX_TASK_HISTORY = 80
 
@@ -45,6 +46,67 @@ FALLBACK_STRATEGIES = [
 
 def now_iso() -> str:
     return datetime.now().isoformat(timespec="seconds")
+
+
+def format_output_dir(path: Path) -> str:
+    resolved_path = path.resolve()
+    try:
+        return resolved_path.relative_to(ROOT_DIR.resolve()).as_posix()
+    except ValueError:
+        return resolved_path.as_posix()
+
+
+def normalize_output_dir_text(raw: str) -> str:
+    text = str(raw or "").strip().strip("\"'")
+    if not text:
+        return ""
+    path = Path(text).expanduser()
+    if path.is_absolute():
+        return format_output_dir(path)
+    parts = [part for part in text.replace("\\", "/").split("/") if part not in {"", "."}]
+    return "/".join(parts)
+
+
+def extract_result_output_dir(stdout_text: str) -> str:
+    output_dir = ""
+    for line in str(stdout_text or "").splitlines():
+        match = RESULT_DIR_RE.search(line.strip())
+        if not match:
+            continue
+        candidate = normalize_output_dir_text(match.group(1))
+        if candidate:
+            output_dir = candidate
+    return output_dir
+
+
+def collect_output_candidate_dirs() -> list[Path]:
+    output_dirs: list[Path] = []
+    output_root = ROOT_DIR / "output"
+    if output_root.is_dir():
+        if (output_root / "backtest_summary.json").exists():
+            output_dirs.append(output_root)
+        for child in sorted(output_root.iterdir()):
+            if child.is_dir() and child.name != "legacy":
+                output_dirs.append(child)
+        legacy_root = output_root / "legacy"
+        if legacy_root.is_dir():
+            for child in sorted(legacy_root.iterdir()):
+                if child.is_dir():
+                    output_dirs.append(child)
+    for path in sorted(ROOT_DIR.glob("output_*")):
+        if path.is_dir():
+            output_dirs.append(path)
+
+    unique_dirs: list[Path] = []
+    seen: set[str] = set()
+    for path in output_dirs:
+        resolved = str(path.resolve())
+        key = resolved.lower() if os.name == "nt" else resolved
+        if key in seen:
+            continue
+        seen.add(key)
+        unique_dirs.append(path)
+    return unique_dirs
 
 
 @dataclasses.dataclass
@@ -74,6 +136,11 @@ class RunTask:
             if progress_match:
                 self.progress_done = int(progress_match.group(1))
                 self.progress_total = int(progress_match.group(2))
+            result_dir_match = RESULT_DIR_RE.search(text)
+            if result_dir_match:
+                parsed_dir = normalize_output_dir_text(result_dir_match.group(1))
+                if parsed_dir:
+                    self.output_dir = parsed_dir
 
     def append_stderr(self, line: str) -> None:
         text = line.rstrip("\n")
@@ -209,16 +276,63 @@ def has_active_task() -> RunTask | None:
 
 def load_strategy_catalog() -> list[dict[str, str]]:
     try:
-        if str(ROOT_DIR) not in sys.path:
-            sys.path.insert(0, str(ROOT_DIR))
-        import limitup_strategy as strategy_module  # noqa: PLC0415
-
+        strategy_module = load_strategy_module()
         rows = strategy_module.get_strategy_catalog()
         if isinstance(rows, list) and rows:
             return rows
     except Exception:
         pass
     return FALLBACK_STRATEGIES
+
+
+def load_strategy_module():
+    try:
+        if str(ROOT_DIR) not in sys.path:
+            sys.path.insert(0, str(ROOT_DIR))
+        import limitup_strategy as strategy_module  # noqa: PLC0415
+
+        return strategy_module
+    except Exception as exc:  # noqa: BLE001
+        raise RuntimeError(f"无法加载策略模块: {exc}") from exc
+
+
+def parse_yyyymmdd(text: str, field_name: str) -> str:
+    value = str(text or "").strip()
+    if not value:
+        raise ValueError(f"{field_name} 不能为空")
+    if not re.fullmatch(r"\d{8}", value):
+        raise ValueError(f"{field_name} 格式错误: {value}，应为 YYYYMMDD")
+    return value
+
+
+def parse_symbol(text: str) -> str:
+    value = str(text or "").strip()
+    if not value:
+        raise ValueError("symbol 不能为空")
+    if not re.fullmatch(r"[A-Za-z0-9._-]{2,20}", value):
+        raise ValueError(f"symbol 非法: {value}")
+    return value
+
+
+def serialize_history_rows(history_df) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for _, item in history_df.iterrows():
+        date_raw = item.get("date")
+        if hasattr(date_raw, "strftime"):
+            date_text = date_raw.strftime("%Y-%m-%d")
+        else:
+            date_text = str(date_raw)[:10]
+        rows.append(
+            {
+                "date": date_text,
+                "open": float(item.get("open", 0.0)),
+                "high": float(item.get("high", 0.0)),
+                "low": float(item.get("low", 0.0)),
+                "close": float(item.get("close", 0.0)),
+                "volume": float(item.get("volume", 0.0)),
+            }
+        )
+    return rows
 
 
 def build_strategy_command(payload: dict[str, Any]) -> tuple[list[str], str]:
@@ -277,12 +391,10 @@ def build_strategy_command(payload: dict[str, Any]) -> tuple[list[str], str]:
 
 def scan_output_dirs() -> list[dict[str, Any]]:
     outputs: list[dict[str, Any]] = []
-    for path in sorted(ROOT_DIR.glob("output*")):
-        if not path.is_dir():
-            continue
+    for path in collect_output_candidate_dirs():
         summary_path = path / "backtest_summary.json"
         row: dict[str, Any] = {
-            "output_dir": path.name,
+            "output_dir": format_output_dir(path),
             "has_summary": summary_path.exists(),
             "updated_at": datetime.fromtimestamp(path.stat().st_mtime).isoformat(timespec="seconds"),
         }
@@ -343,6 +455,9 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         if path == "/api/outputs":
             self._send_json(200, {"ok": True, "outputs": scan_output_dirs()})
             return
+        if path == "/api/kline":
+            self._get_kline_data(parsed.query)
+            return
         if path.startswith("/api/run/"):
             self._handle_run_get(path, parsed.query)
             return
@@ -393,6 +508,56 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         thread = threading.Thread(target=execute_task, args=(task,), daemon=True)
         thread.start()
         self._send_json(202, {"ok": True, "run_id": run_id, "status": "queued", "output_dir": output_dir, "command": " ".join(cmd)})
+
+    def _get_kline_data(self, query: str) -> None:
+        qs = parse_qs(query or "")
+        try:
+            symbol = parse_symbol(qs.get("symbol", [""])[0])
+            today = datetime.today()
+            default_start = (today - timedelta(days=400)).strftime("%Y%m%d")
+            default_end = today.strftime("%Y%m%d")
+            start_date = parse_yyyymmdd(qs.get("start_date", [default_start])[0], "start_date")
+            end_date = parse_yyyymmdd(qs.get("end_date", [default_end])[0], "end_date")
+            if start_date > end_date:
+                raise ValueError("start_date 不能晚于 end_date")
+            adjust = str(qs.get("adjust", ["qfq"])[0] or "qfq").strip()
+            if adjust not in {"qfq", "hfq", ""}:
+                raise ValueError(f"adjust 非法: {adjust}")
+            data_source = str(qs.get("data_source", ["auto"])[0] or "auto").strip()
+            if data_source not in {"auto", "em", "tx"}:
+                raise ValueError(f"data_source 非法: {data_source}")
+        except Exception as exc:  # noqa: BLE001
+            self._send_json(400, {"ok": False, "error": str(exc)})
+            return
+
+        try:
+            strategy_module = load_strategy_module()
+            history = strategy_module.fetch_history(
+                symbol=symbol,
+                start_date=start_date,
+                end_date=end_date,
+                adjust=adjust,
+                cache_dir=ROOT_DIR / ".cache" / "hist",
+                refresh_cache=False,
+                retries=2,
+                retry_pause=1.0,
+                source=data_source,
+            )
+        except Exception as exc:  # noqa: BLE001
+            self._send_json(500, {"ok": False, "error": f"K线拉取失败: {exc}"})
+            return
+
+        rows = serialize_history_rows(history) if history is not None and not history.empty else []
+        self._send_json(
+            200,
+            {
+                "ok": True,
+                "symbol": symbol,
+                "start_date": start_date,
+                "end_date": end_date,
+                "rows": rows,
+            },
+        )
 
     def _handle_run_get(self, path: str, query: str) -> None:
         parts = [p for p in path.split("/") if p]
@@ -500,10 +665,11 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 errors="replace",
                 timeout=60 * 60,
             )
+            actual_output_dir = extract_result_output_dir(completed.stdout or "") or output_dir
             payload_resp = {
                 "ok": completed.returncode == 0,
                 "returncode": completed.returncode,
-                "output_dir": output_dir,
+                "output_dir": actual_output_dir,
                 "command": " ".join(cmd),
                 "stdout": trim_text(completed.stdout or ""),
                 "stderr": trim_text(completed.stderr or ""),
@@ -538,6 +704,7 @@ def main() -> int:
     print("API:")
     print("  GET  /api/health")
     print("  GET  /api/strategies")
+    print("  GET  /api/kline?symbol=000001&start_date=20250101&end_date=20260302")
     print("  POST /api/run-default")
     print("  POST /api/run")
     print("  GET  /api/run/{run_id}")
